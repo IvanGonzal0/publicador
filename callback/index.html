@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>Publicador · Código de autorización</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --fg:#1c1e21; --muted:#606770; --accent:#1a73e8; --err:#c62828; --ok:#2e7d32; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#18191a; --card:#242526; --fg:#e4e6eb; --muted:#b0b3b8; --accent:#4c9aff; --err:#ef5350; --ok:#66bb6a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px; }
+  main { background:var(--card); border-radius:14px; padding:32px; max-width:640px; width:100%; box-shadow:0 2px 16px rgba(0,0,0,.08); }
+  h1 { font-size:1.4rem; margin:0 0 8px; }
+  p { color:var(--muted); line-height:1.5; margin:8px 0; }
+  .code { font-family: ui-monospace, Consolas, monospace; font-size:1rem; word-break:break-all; background:var(--bg); border:1px solid rgba(127,127,127,.3); border-radius:10px; padding:16px; margin:16px 0; user-select:all; }
+  button { font:inherit; font-weight:600; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:12px 20px; cursor:pointer; }
+  .note { font-size:.9rem; border-left:3px solid var(--accent); padding-left:12px; margin-top:20px; }
+  .error h1 { color:var(--err); }
+  #copied { color:var(--ok); margin-left:12px; font-weight:600; visibility:hidden; }
+  .small { font-size:.85rem; }
+  [hidden] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="ok" hidden>
+    <h1>Autorización recibida</h1>
+    <p>Copiá este código y pegalo en el Publicador.</p>
+    <div class="code" id="code"></div>
+    <button type="button" id="copy">Copiar código</button><span id="copied">¡Copiado!</span>
+    <p class="small" id="state-row" hidden>state: <span id="state"></span></p>
+    <p class="note">El código vence en 1 hora y sirve una sola vez. Si se vence o ya lo usaste, volvé a iniciar la autorización.</p>
+  </section>
+  <section id="error" class="error" hidden>
+    <h1>No se pudo autorizar</h1>
+    <p id="error-msg"></p>
+    <p class="small" id="error-code"></p>
+    <p class="note">Volvé a iniciar la autorización desde el Publicador.</p>
+  </section>
+  <section id="empty" hidden>
+    <h1>Publicador · Callback</h1>
+    <p>Esta página recibe el código de autorización de Instagram. No hay ningún código en la dirección.</p>
+    <p class="small">No guarda ni envía nada: solo muestra el código en tu pantalla.</p>
+  </section>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  var code = q.get("code");
+  var state = q.get("state");
+  var err = q.get("error") || q.get("error_reason");
+  var desc = q.get("error_description");
+  function show(id) { document.getElementById(id).hidden = false; }
+  if (code) {
+    code = code.replace(/#_$/, "");
+    document.getElementById("code").textContent = code;
+    if (state) { document.getElementById("state").textContent = state; show("state-row"); }
+    show("ok");
+    document.getElementById("copy").addEventListener("click", function () {
+      var done = function () { document.getElementById("copied").style.visibility = "visible"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, function () { selectCode(); });
+      } else { selectCode(); }
+    });
+  } else if (err) {
+    document.getElementById("error-msg").textContent = desc || "La autorización fue cancelada o rechazada.";
+    document.getElementById("error-code").textContent = "Error: " + err;
+    show("error");
+  } else {
+    show("empty");
+  }
+  function selectCode() {
+    var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+})();
+</script>
+</body>
+</html>
